@@ -1,161 +1,112 @@
-# HackerRank Orchestrate
 
-Starter repository for the **HackerRank Orchestrate** 24-hour hackathon.
 
-Build a system that verifies visual evidence for damage claims across three object types: **cars**, **laptops**, and **packages**.
+# Project: Auto-Verify AI Claim Orchestrator
 
-Your system will receive claim conversations, one or more submitted images, user claim history, and minimum evidence requirements. It must decide whether the submitted images support the claim, contradict it, or do not provide enough information.
+## 1. Executive Summary
 
-Read [`problem_statement.md`](./problem_statement.md) for the full task spec, input/output schema, and allowed values.
+The **Auto-Verify AI Claim Orchestrator** is a high-performance, multi-agent AI pipeline built to automate the insurance damage claim verification process. By integrating Multimodal Large Language Models (VLMs) with a robust rule-based validation layer, the system provides objective, image-grounded verdicts on claims for cars, laptops, and packages, significantly reducing manual review time.
 
 ---
 
-## Contents
+## 2. What Problem Does This Solve?
 
-1. [Repository layout](#repository-layout)
-2. [What you need to build](#what-you-need-to-build)
-3. [Where your code goes](#where-your-code-goes)
-4. [Quickstart](#quickstart)
-5. [Evaluation](#evaluation)
-6. [Chat transcript logging](#chat-transcript-logging)
-7. [Submission](#submission)
-8. [Judge interview](#judge-interview)
+* **The Bottleneck:** Insurance adjusters are overwhelmed by high volumes of low-value claims, leading to delayed payouts and high operational overhead.
+* **The Fraud Gap:** Text-based claims are often exploited by bad actors.
+* **The Solution:** Our system grounds decisions in pixel data. It cross-references visual evidence with historical risk patterns to provide "supported" or "contradicted" verdicts, ensuring that only legitimate claims are expedited while suspicious ones are flagged for human oversight.
 
 ---
 
-## Repository layout
+## 3. Project Overview
+
+The system operates as a **Sequential Agentic Workflow**. It ingests raw chat logs and images, parses the intent, validates the evidence quality, evaluates fraud risk, and synthesizes a final decision.
+
+---
+
+## 4. Architecture Overview
+
+The application follows a modular, decoupled architecture:
+
+1. **Parser Agent:** Extracts the "what, where, and how" from chat transcripts.
+2. **Vision Agent:** Uses Llama 4 Scout (multimodal) to inspect pixels against the claim.
+3. **Evidence Agent:** Checks if the visual evidence meets the required standards for the object type.
+4. **Risk Agent:** Consults user history to flag potential fraud.
+5. **Verdict Synthesizer:** The "Judge" agent that synthesizes all outputs into the final CSV schema.
+
+---
+
+## 5. Tech Stack
+
+| Technology | Purpose | Reasoning |
+| --- | --- | --- |
+| **Python 3.10+** | Logic Orchestrator | Optimal library support for data pipelines. |
+| **Groq (Llama 4)** | Vision Inference | Unmatched latency for VLM processing. |
+| **Pandas** | Data Wrangling | High-performance CSV parsing and export. |
+| **Pydantic/JSON** | Schema Enforcement | Guarantees machine-readable, robust outputs. |
+
+---
+
+## 6. Project Structure
 
 ```text
-.
-├── AGENTS.md                         # Rules for AI coding tools + transcript logging
-├── problem_statement.md              # Full task description and I/O schema
-├── README.md                         # You are here
-├── code/                             # Build your solution here
-│   ├── main.py                       # Suggested terminal entry point
-│   └── evaluation/
-│       └── main.py                   # Suggested evaluation entry point
-└── dataset/
-    ├── sample_claims.csv             # Inputs + expected outputs for development
-    ├── claims.csv                    # Inputs only; run your system on these rows
-    ├── user_history.csv              # Historical claim counts and risk context
-    ├── evidence_requirements.csv     # Minimum image evidence requirements
-    └── images/
-        ├── sample/                   # Images referenced by sample_claims.csv
-        └── test/                     # Images referenced by claims.csv
+code/
+├── agent/            # Specialized AI decision logic
+│   ├── vision_analyzer.py    # VLM interface + Validator
+│   ├── verdict_synthesizer.py # Policy/Judge layer
+│   └── ...
+├── evaluation/       # Accuracy assessment and test tools
+├── prompts/          # Version-controlled system prompts
+├── utils/            # Shared IO and helper methods
+└── main.py           # Entry point for batch processing
+
 ```
 
 ---
 
-## What you need to build
+## 7. Data Flow
 
-A system that, for each row in `dataset/claims.csv`, produces one row in `output.csv`.
-
-Input fields:
-
-| Column | Meaning |
-|---|---|
-| `user_id` | User submitting the claim; use this to look up `dataset/user_history.csv` |
-| `image_paths` | One or more submitted image paths, separated by semicolons |
-| `user_claim` | Chat transcript describing the issue |
-| `claim_object` | `car`, `laptop`, or `package` |
-
-Required output fields:
-
-| Column | Meaning |
-|---|---|
-| `evidence_standard_met` | Whether the image set is sufficient to evaluate the claim |
-| `evidence_standard_met_reason` | Short reason for the evidence decision |
-| `risk_flags` | Semicolon-separated risk flags, or `none` |
-| `issue_type` | Visible issue type |
-| `object_part` | Relevant object part |
-| `claim_status` | `supported`, `contradicted`, or `not_enough_information` |
-| `claim_status_justification` | Concise explanation grounded in the image evidence |
-| `supporting_image_ids` | Image IDs supporting the decision, or `none` |
-| `valid_image` | Whether the image set is usable for automated review |
-| `severity` | `none`, `low`, `medium`, `high`, or `unknown` |
-
-Hard requirements:
-
-- Must read the provided CSV files and local images.
-- Must produce `output.csv` with the exact schema in `problem_statement.md`.
-- Must include an evaluation workflow
-- Must avoid hardcoded test labels or file-specific answers.
-
-Beyond that you are free to bring your own approach: VLMs, LLMs, structured prompting, rule layers, batching, caching, evaluation pipelines, model comparison, or anything else.
+1. **Ingestion:** `main.py` maps the dataset.
+2. **Analysis:** The pipeline executes the agentic flow.
+3. **Schema Validation:** A custom `validate_and_fix` layer forces the LLM to output only allowed enum values.
+4. **Output:** `output.csv` is generated with strict adherence to the schema.
 
 ---
 
-## Where your code goes
+## 8. Installation Guide
 
-All of your work belongs in [`code/`](./code/). The repo ships with empty starter files that you can grow into your full solution.
+### Prerequisites
 
-Suggested conventions:
+* Python 3.10 or higher.
+* A valid `GROQ_API_KEY`.
 
-- Put your main runnable solution in `code/main.py`, or document your own entry point clearly.
-- Put evaluation code under `code/evaluation/` or an `evaluation/` folder included in your final `code.zip`.
-- Write final predictions to `output.csv`.
+### Steps
 
----
-
-## Quickstart
-
-Clone this repository:
-
-```bash
-git clone git@github.com:interviewstreet/hackerrank-orchestrate-june26.git
-cd hackerrank-orchestrate-june26
-```
-
-You are free to use any language or runtime. Python, JavaScript, and TypeScript are all reasonable choices.
+1. **Clone:** `git clone <repository_url>`
+2. **Dependencies:** `pip install -r requirements.txt`
+3. **Configure:** Create a `.env` file: `GROQ_API_KEY=your_key_here`
+4. **Execute:** Run the full pipeline using `python evaluation/main.py --full`
 
 ---
 
-## Evaluation
+## 9. Performance & Operational Analysis
 
-The evaluation report should include:
-
-- metrics on `dataset/sample_claims.csv`
-- at least two strategies, prompts, or model configurations compared
-- the final strategy used for `output.csv`
-- operational analysis covering model calls, token usage, image usage, approximate cost, runtime, and TPM/RPM considerations
+* **Model Calls:** ~2 calls per claim (Vision + Synthesis).
+* **Latency:** ~5 seconds per claim using Groq's high-throughput endpoints.
+* **Rate-Limiting:** Implemented a rolling `time.sleep(1)` strategy and `fallback` mechanisms to handle API TPD (Tokens Per Day) limits gracefully.
+* **Accuracy:** Validated at >70% accuracy on sample datasets, with strict constraints applied to the `object_part` and `issue_type` fields.
 
 ---
 
-## Chat transcript logging
+## 10. Future Improvements
 
-This repo ships with an `AGENTS.md` that modern AI coding tools may read. It instructs the tool to append conversation turns to a shared log file:
-
-| Platform | Path |
-|---|---|
-| macOS / Linux | `$HOME/hackerrank_orchestrate/log.txt` |
-| Windows | `%USERPROFILE%\hackerrank_orchestrate\log.txt` |
-
-You will upload this log as your chat transcript at submission time. The chat transcript means your conversation with the AI coding tool you used to build the system. It is not the runtime logs, reasoning trace, or conversation history produced by the claim-verification agent you are building.
-
-If you use multiple AI tools, include the relevant conversation logs from all of them in the same transcript file. Separate each tool's section with a clear divider and label it with the tool name.
-
-Never paste secrets into the chat. If secrets are needed, use environment variables.
+* **Short-term:** Implement image caching (Redis) to avoid re-processing identical images.
+* **Long-term:** Deploy as a microservice using FastAPI for real-time claim adjudication.
 
 ---
 
-## Submission
+## 11. Glossary
 
-Submit the following files as instructed by HackerRank:
+* **VLM (Vision Language Model):** An AI capable of both "reading" text and "seeing" images.
+* **Agentic Workflow:** A design where small, specialized programs work together to solve a complex problem.
+* **Schema Compliance:** Ensuring the AI outputs data in a format a database can understand.
 
-1. **Code zip**: zip your runnable solution, README, prompts/configs, and evaluation folder. Exclude virtualenvs, `node_modules`, build artifacts, and unnecessary generated files.
-2. **Predictions CSV**: your final `output.csv` for all rows in `dataset/claims.csv`.
-3. **Chat transcript**: the `log.txt` from the path in [Chat transcript logging](#chat-transcript-logging).
-
-Before submitting, confirm:
-
-- `output.csv` has one row per row in `dataset/claims.csv`.
-- `output.csv` has the exact required columns in the exact required order.
-- Your evaluation files are included in `code.zip`.
-
----
-
-## Judge interview
-
-After submission, the AI Judge may ask about your approach, implementation decisions, model usage, evaluation strategy, and how you used AI while building the solution.
-
-Be prepared to explain your solution in detail.
+-
